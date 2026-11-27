@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>運転代行 日報（デモ版）</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#3d4f61">
+<script>try{var _t=localStorage.getItem("nippo-theme");if(!_t)_t=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";document.documentElement.dataset.theme=_t;}catch(e){document.documentElement.dataset.theme="light";}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="./aza.js"></script>
+<style>
+:root{--navy:#4a6076;--navy2:#63798d;--bg:#f2efe8;--card:#faf7f0;--line:#d9d4c7;--txt:#33322e;--sub:#75705f;--green:#4a7a5c;--red:#a35650;--amber:#97783a;--head:#3d4f61;--chip:#eae7dd;--chiptxt:#4a6076;--input:#fffdf8;--dangerbg:#f4e4e0;--islbg:#e4eee3;--halfbg:#f6ecd4}
+html[data-theme="dark"]{--navy:#93a9c4;--navy2:#3a506b;--bg:#1d1f22;--card:#25272b;--line:#3a3d42;--txt:#ddd9cf;--sub:#a09c92;--green:#84ad92;--red:#d1918a;--amber:#d3af72;--head:#23282e;--chip:#2e3134;--chiptxt:#c9c4b8;--input:#2a2c30;--dangerbg:#3b2a28;--islbg:#28382c;--halfbg:#3b3424}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:var(--bg);color:var(--txt);font-size:20px;line-height:1.65}
+header{background:var(--head);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20}
+header .ttl{font-weight:700;font-size:22px}
+header button{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;padding:8px 14px;font-size:14px}
+main{max-width:1180px;margin:0 auto;padding:16px 16px 44px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 26px;margin-bottom:20px}
+h2{font-size:21px;margin:2px 0 12px;color:var(--navy)}
+.row{display:flex;gap:14px}
+.row>*{flex:1;min-width:0}
+.row.row-short>*{flex:0 1 132px}
+.row.row-time{gap:28px}
+input[type="time"]{-webkit-appearance:none;appearance:none;min-width:0}
+label{display:block;font-size:16px;color:var(--sub);margin:14px 0 6px}
+input,select,textarea{width:100%;padding:16px;border:1px solid var(--line);border-radius:8px;font-size:20px;background:var(--input);color:var(--txt)}
+textarea{resize:vertical}
+.btn{display:inline-block;border:none;border-radius:9px;padding:18px 20px;font-size:19px;font-weight:600;cursor:pointer;text-align:center}
+.btn-main{background:var(--navy);color:#fff;width:100%}
+.btn-sub{background:var(--chip);color:var(--chiptxt)}
+.btn-gps{background:var(--navy2);color:#fff;width:100%;padding:15px;font-size:18px;margin-top:6px}
+.btn-now{background:var(--chip);color:var(--chiptxt);padding:15px;font-size:18px;margin-top:6px;width:100%}
+.btn-danger{background:var(--dangerbg);color:var(--red)}
+.btn-small{padding:12px 16px;font-size:17px}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{flex:1;padding:17px 4px;background:var(--input);border:none;font-size:19px;cursor:pointer;color:var(--sub)}
+.seg button.on{background:var(--navy);color:#fff;font-weight:700}
+.seg button.on.green{background:var(--green)}
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;font-size:19px}
+.sum-grid .k{color:var(--sub)}
+.sum-grid .v{text-align:right;font-weight:600}
+.sum-big{font-size:30px;font-weight:800;color:var(--navy)}
+.trip{border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:12px;background:var(--card)}
+.trip .t1{font-weight:700;font-size:21px}
+.trip .t2{color:var(--sub);font-size:18px;margin-top:3px}
+.trip .fare{font-weight:800;color:var(--navy);font-size:22px}
+.badge{display:inline-block;font-size:14px;padding:3px 10px;border-radius:99px;background:var(--chip);color:var(--chiptxt);margin-left:6px;vertical-align:2px}
+.badge.island{background:var(--islbg);color:var(--green)}
+.badge.half{background:var(--halfbg);color:var(--amber)}
+.carnum{display:inline-block;border:1.5px solid var(--sub);border-radius:5px;padding:1px 10px;background:var(--input);color:var(--txt);font-weight:700;letter-spacing:.04em}
+.trip .acts{display:flex;gap:10px;margin-top:10px}
+.trip .acts button{flex:1}
+.navrow{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.navrow button{background:var(--input);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:15px 18px;font-size:19px}
+.navrow input{flex:1}
+table{border-collapse:collapse;width:100%;font-size:18px}
+th,td{border:1px solid var(--line);padding:12px 14px;text-align:left}
+th{background:var(--chip)}
+td.num,th.num{text-align:right}
+details{margin-bottom:12px}
+summary{cursor:pointer;font-weight:600;color:var(--navy);padding:8px 0}
+.msg{font-size:18px;margin:10px 0;min-height:18px}
+.msg.ok{color:var(--green)}.msg.err{color:var(--red)}
+.hidden{display:none!important}
+.batchrow{border:1px dashed var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+.batchrow .rh{font-weight:700;color:var(--navy);font-size:17px}
+#printArea{display:none}
+@media print{
+  body{background:#fff}
+  #appRoot,#loginRoot{display:none!important}
+  #printArea{display:block;color:#000;font-size:13px}
+  #printArea h1{font-size:18px;margin:0 0 6px}
+  #printArea h2{font-size:15px;color:#000;margin:14px 0 6px}
+  #printArea table{font-size:12px}
+  #printArea th{background:#eee}
+  #printArea .nw{white-space:nowrap}
+  #printArea .daybreak{page-break-before:always}
+  #printArea .sumline{margin:2px 0}
+  #printArea th,#printArea td{border:1px solid #000;padding:5px 6px}
+  #printArea td.c{text-align:center}
+  #printArea td.r{text-align:right}
+  #printArea .rheadtab{width:100%;margin-bottom:8px}
+  #printArea td.rh-left,#printArea td.rh-right{border:none;padding:0}
+  #printArea .rh-left{vertical-align:bottom}
+  #printArea .rh-right{width:120px;vertical-align:top}
+  #printArea .rtitle{font-size:38px;font-weight:800;letter-spacing:.12em}
+  #printArea .rdate{font-size:14px;margin-left:18px}
+  #printArea .rcancel{width:120px}
+  #printArea .rcancel th{text-align:center}
+  #printArea .rcancel td{text-align:center;font-weight:700;font-size:16px}
+  #printArea table.report{table-layout:fixed;width:100%;font-size:13px}
+  #printArea .report td{padding:5px 6px}
+  #printArea .rtotal{margin-top:10px;width:100%}
+}
+.stopwatch{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px;background:var(--input)}
+.sw-label{font-size:16px;color:var(--sub)}
+.sw-time{font-size:52px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;line-height:1.15}
+.sw-min{font-size:16px;color:var(--sub)}
+.sw-btns{display:flex;gap:8px;margin-left:auto}
+.sw-btns button{border:none;border-radius:8px;padding:18px 28px;font-size:20px;font-weight:700;cursor:pointer}
+.sw-toggle{background:var(--navy);color:#fff}
+.sw-toggle.run{background:var(--red)}
+.sw-reset{background:var(--chip);color:var(--chiptxt)}
+header .hbtns{display:flex;gap:8px;align-items:center}
+html[data-theme="dark"]{color-scheme:dark}
+html[data-theme="dark"] .btn-main{background:var(--navy2)}
+html[data-theme="dark"] .seg button.on{background:var(--navy2)}
+@media (min-width:1000px){
+  #dayView{display:grid;grid-template-columns:minmax(420px,5fr) 7fr;gap:0 18px;align-items:start}
+  #dayView .navrow{grid-column:1/-1}
+  #dayView .card-summary{grid-column:1;grid-row:2}
+  #dayView .card-form{grid-column:1;grid-row:3}
+  #dayView .card-trips{grid-column:2;grid-row:2/span 2}
+  #dayView .card-exp{grid-column:1;grid-row:4}
+  #dayView .card-memo{grid-column:2;grid-row:4}
+  #dayView .card-fare{grid-column:1/-1;grid-row:5}
+  #monthView{display:grid;grid-template-columns:minmax(380px,5fr) 7fr;gap:0 18px;align-items:start}
+  #monthView .navrow{grid-column:1/-1}
+  #monthView .card-msummary{grid-column:1;grid-row:2}
+  #monthView .card-mdays{grid-column:2;grid-row:2}
+}
+</style>
+</head>
+<body>
+<div id="loginRoot" class="hidden">
+  <header><div class="ttl">運転代行 日報（デモ版）</div><button type="button" class="themeBtn">ダークに切替</button></header>
+  <main>
+    <div class="card">
+      <h2>ログイン</h2>
+      <label>メールアドレス</label>
+      <input id="loginEmail" type="email" autocomplete="username">
+      <label>パスワード</label>
+      <input id="loginPass" type="password" autocomplete="current-password">
+      <div style="height:12px"></div>
+      <button class="btn btn-main" id="loginBtn">ログイン</button>
+      <div class="msg" id="loginMsg"></div>
+    </div>
+  </main>
+</div>
+
+<div id="appRoot" class="hidden">
+  <div style="background:#97783a;color:#fff;padding:10px 14px;font-size:15px;line-height:1.55">これはデモ版です。データはこの端末の中だけに保存されます（本番のデータとは別です）。 <button type="button" id="demoResetBtn" style="background:#fff;color:#333;border:none;border-radius:8px;padding:6px 12px;font-size:14px;margin-left:8px">サンプルデータを初期状態に戻す</button></div>
+  <header>
+    <div class="ttl">運転代行 日報（デモ版）</div>
+    <div class="hbtns"><button type="button" class="themeBtn">ダークに切替</button><button id="logoutBtn">ログアウト</button></div>
+  </header>
+  <main>
+    <!-- 日次ビュー -->
+    <div id="dayView">
+      <div class="navrow">
+        <button id="prevDay">◀</button>
+        <input type="date" id="dateInput">
+        <button id="nextDay">▶</button>
+      </div>
+      <div class="card card-summary">
+        <h2>今日のまとめ</h2>
+        <div id="daySummary"></div>
+        <div style="height:10px"></div>
+        <div class="row">
+          <button class="btn btn-sub" id="toMonthBtn">月ごとの集計を見る</button>
+          <button class="btn btn-sub" id="printDayBtn">印刷 / PDF</button>
+        </div>
+        <div style="height:10px"></div>
+        <button class="btn btn-sub" id="excelDayBtn" style="width:100%">Excelで保存</button>
+      </div>
+      <div class="card card-form">
+        <h2>運行を追加</h2>
+        <div class="stopwatch">
+          <div>
+            <div class="sw-label">立ち寄りタイマー</div>
+            <div class="sw-time" id="swTime">00:00</div>
+            <div class="sw-min" id="swMin">時間の確認用です（料金計算には連動しません）</div>
+          </div>
+          <div class="sw-btns">
+            <button type="button" class="sw-toggle" id="swToggle">スタート</button>
+            <button type="button" class="sw-reset" id="swReset">リセット</button>
+          </div>
+        </div>
+        <div class="seg" id="formModeSeg">
+          <button data-mode="single" class="on">1件入力</button>
+          <button data-mode="batch">まとめ入力（最大20件）</button>
+        </div>
+        <div id="singleFormWrap"></div>
+        <div id="batchFormWrap" class="hidden"></div>
+        <div class="msg" id="formMsg"></div>
+      </div>
+      <div class="card card-trips">
+        <h2>運行一覧</h2>
+        <div id="tripList"></div>
+      </div>
+      <div class="card card-exp">
+        <h2>経費</h2>
+        <div id="expenseList"></div>
+        <div class="row">
+          <div style="flex:2"><label>内容</label><input id="expLabel" placeholder="ガソリン代 など"></div>
+          <div><label>金額</label><input id="expAmount" type="number" inputmode="numeric" placeholder="0"></div>
+        </div>
+        <div style="height:10px"></div>
+        <button class="btn btn-sub" id="expAddBtn" style="width:100%">経費を追加</button>
+        <div class="msg" id="expMsg"></div>
+      </div>
+      <div class="card card-memo">
+        <h2>その日のメモ</h2>
+        <label>キャンセル件数</label>
+        <div class="row">
+          <button type="button" class="btn btn-sub" id="cancelMinus" style="flex:0 0 76px">－</button>
+          <input id="cancelCount" type="number" min="0" inputmode="numeric" value="0" style="text-align:center">
+          <button type="button" class="btn btn-sub" id="cancelPlus" style="flex:0 0 76px">＋</button>
+        </div>
+        <label>メモ</label>
+        <textarea id="dayMemo" rows="3"></textarea>
+        <div style="height:10px"></div>
+        <button class="btn btn-sub" id="memoSaveBtn" style="width:100%">メモ・キャンセルを保存</button>
+        <div class="msg" id="memoMsg"></div>
+      </div>
+      <div class="card card-fare">
+        <h2>料金表</h2>
+        <details><summary>一般料金表（令和6年11月1日改正）</summary><div id="fareTableGeneral"></div></details>
+        <details><summary>島割料金表（令和7年6月1日改正）</summary><div id="fareTableIsland"></div></details>
+      </div>
+    </div>
+
+    <!-- 月次ビュー -->
+    <div id="monthView" class="hidden">
+      <div class="navrow">
+        <button id="backToDay">← 日報に戻る</button>
+        <input type="month" id="monthInput">
+      </div>
+      <div class="card card-msummary">
+        <h2>月のまとめ</h2>
+        <div id="monthSummary"></div>
+        <div style="height:10px"></div>
+        <button class="btn btn-sub" id="printMonthBtn" style="width:100%">印刷 / PDF（月次集計）</button>
+        <div style="height:8px"></div>
+        <button class="btn btn-sub" id="printMonthFullBtn" style="width:100%">月分まとめてPDF（1日ごとページ分け）</button>
+        <div style="height:8px"></div>
+        <button class="btn btn-sub" id="excelMonthBtn" style="width:100%">Excelで保存（この月）</button>
+        <div style="height:8px"></div>
+        <button class="btn btn-sub" id="wageSendBtn" style="width:100%;display:none">賃金表へ送信（Googleシート）</button>
+      </div>
+      <div class="card card-mdays">
+        <h2>日別</h2>
+        <div id="monthDays"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="printArea"></div>
+
+<script>
+// ===== デモ版ローカルデータ層（Supabaseの代わり・localStorage保存） =====
+const DEMO_DB_KEY = "nippo-demo-db-v1";
+function demoUuid(){ return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function(c){ const r = Math.random()*16|0, v = c === "x" ? r : (r&0x3|0x8); return v.toString(16); }); }
+function demoDateStr(offset){ const d = new Date(); d.setDate(d.getDate() - offset); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function demoSeed(){
+  const trips = [], expenses = [], notes = [];
+  function T(date, st, en, name, car, pickup, dest, km, stop, ftype, pfee, half, pay, fare, memo){
+    trips.push({id: demoUuid(), date: date, customer_name: name, car_number: car, pickup: pickup, destination: dest, start_time: st, end_time: en, distance_km: km, stopover_min: stop, fare_type: ftype, pickup_fee: pfee, half_price: half, payment: pay, fare: fare, memo: memo || "", created_at: date + "T" + st + ":00"});
+  }
+  const d0 = demoDateStr(0), d1 = demoDateStr(1), d3 = demoDateStr(3), d5 = demoDateStr(5);
+  T(d0, "20:15", "20:40", "高橋様", "12-34", "石垣港離島ターミナル", "真栄里", 2.6, 0, "general", 0, false, "cash", 2600, "");
+  T(d0, "21:05", "21:50", "仲村様", "さ 72-72", "大川", "川平", 14.8, 0, "island", 1000, false, "qr", 5500, "");
+  T(d0, "22:30", "23:05", "宮良様", "す 35-38", "登野城", "白保", 7.4, 0, "general", 0, true, "cash", 2050, "");
+  T(d0, "23:40", "00:25", "大浜様", "ゆ 73-66", "平得", "名蔵", 5.2, 10, "island", 0, false, "card", 3200, "");
+  expenses.push({id: demoUuid(), date: d0, label: "ガソリン代", amount: 3000, created_at: d0 + "T19:00:00"});
+  notes.push({date: d0, memo: "デモ用サンプルデータです", cancels: 1});
+  T(d1, "20:40", "21:10", "新川様", "11-22", "真栄里", "大浜", 3.8, 0, "general", 0, false, "cash", 2900, "");
+  T(d1, "21:35", "22:20", "上原様", "33-44", "石垣空港", "米原", 12.6, 5, "general", 0, false, "card", 6100, "");
+  T(d1, "22:50", "23:15", "平良様", "55-66", "大川", "登野城", 3.1, 0, "island", 0, false, "qr", 1800, "");
+  T(d1, "00:10", "00:35", "具志様", "77-88", "平得", "真栄里", 2.2, 0, "general", 0, false, "cash", 2600, "");
+  notes.push({date: d1, memo: "", cancels: 0});
+  T(d3, "20:20", "21:00", "東様", "99-00", "白保", "伊原間", 11.3, 0, "island", 500, false, "cash", 4100, "");
+  T(d3, "21:50", "22:15", "砂川様", "21-43", "名蔵", "平得", 6.1, 0, "general", 0, false, "qr", 3800, "");
+  T(d3, "23:15", "23:40", "友利様", "65-43", "登野城", "大川", 4.4, 0, "general", 0, false, "cash", 3200, "");
+  expenses.push({id: demoUuid(), date: d3, label: "洗車代", amount: 800, created_at: d3 + "T18:00:00"});
+  T(d5, "20:30", "21:05", "金城様", "87-65", "川平", "大川", 9.3, 0, "general", 0, false, "card", 4700, "");
+  T(d5, "22:00", "22:35", "前泊様", "43-21", "真栄里", "崎枝", 8.8, 0, "general", 0, false, "cash", 4400, "");
+  return {trips: trips, expenses: expenses, day_notes: notes};
+}
+let demoDB = null;
+try { demoDB = JSON.parse(localStorage.getItem(DEMO_DB_KEY) || "null"); } catch(e){ demoDB = null; }
+if (!demoDB || !demoDB.trips){ demoDB = demoSeed(); try { localStorage.setItem(DEMO_DB_KEY, JSON.stringify(demoDB)); } catch(e){} }
+function demoSave(){ try { localStorage.setItem(DEMO_DB_KEY, JSON.stringify(demoDB)); } catch(e){} }
+class DemoQuery {
+  constructor(table){ this.table = table; this.filters = []; this.orders = []; this.op = "select"; this.payload = null; this.single = false; }
+  select(){ this.op = "select"; return this; }
+  eq(c, v){ this.filters.push(function(r){ return String(r[c]) === String(v); }); return this; }
+  gte(c, v){ this.filters.push(function(r){ return r[c] >= v; }); return this; }
+  lt(c, v){ this.filters.push(function(r){ return r[c] < v; }); return this; }
+  order(c, o){ this.orders.push({c: c, asc: !o || o.ascending !== false, nullsFirst: !!(o && o.nullsFirst)}); return this; }
+  maybeSingle(){ this.single = true; return this; }
+  insert(rows){ this.op = "insert"; this.payload = rows; return this; }
+  update(obj){ this.op = "update"; this.payload = obj; return this; }
+  upsert(obj){ this.op = "upsert"; this.payload = obj; return this; }
+  delete(){ this.op = "delete"; return this; }
+  then(res, rej){ try { res(this.exec()); } catch(e){ rej(e); } }
+  exec(){
+    const rows = demoDB[this.table];
+    if (this.op === "insert"){
+      const arr = Array.isArray(this.payload) ? this.payload : [this.payload];
+      const now = new Date().toISOString();
+      arr.forEach(function(o){ const r = Object.assign({}, o); if (!r.id) r.id = demoUuid(); if (!r.created_at) r.created_at = now; rows.push(r); });
+      demoSave(); return {data: null, error: null};
+    }
+    if (this.op === "update"){ const f = this.filters, p = this.payload; rows.forEach(function(r){ if (f.every(function(x){ return x(r); })) Object.assign(r, p); }); demoSave(); return {data: null, error: null}; }
+    if (this.op === "delete"){ const f = this.filters; demoDB[this.table] = rows.filter(function(r){ return !f.every(function(x){ return x(r); }); }); demoSave(); return {data: null, error: null}; }
+    if (this.op === "upsert"){ const o = this.payload; const i = rows.findIndex(function(r){ return r.date === o.date; }); if (i >= 0) Object.assign(rows[i], o); else rows.push(Object.assign({}, o)); demoSave(); return {data: null, error: null}; }
+    const f = this.filters;
+    let out = rows.filter(function(r){ return f.every(function(x){ return x(r); }); });
+    for (let i = this.orders.length - 1; i >= 0; i--){
+      const ord = this.orders[i];
+      out.sort(function(a, b){
+        const av = a[ord.c], bv = b[ord.c];
+        if (av == null && bv == null) return 0;
+        if (av == null) return ord.nullsFirst ? -1 : 1;
+        if (bv == null) return ord.nullsFirst ? 1 : -1;
+        if (av < bv) return ord.asc ? -1 : 1;
+        if (av > bv) return ord.asc ? 1 : -1;
+        return 0;
+      });
+    }
+    const data = out.map(function(r){ return Object.assign({}, r); });
+    if (this.single) return {data: data[0] || null, error: null};
+    return {data: data, error: null};
+  }
+}
+const sb = {
+  from: function(t){ return new DemoQuery(t); },
+  auth: {
+    getSession: async function(){ return {data: {session: {user: {email: "demo@example.com"}}}}; },
+    signInWithPassword: async function(){ return {data: {}, error: null}; },
+    signOut: async function(){ return {error: null}; }
+  }
+};
+document.getElementById("demoResetBtn").addEventListener("click", function(){ if (confirm("サンプルデータを初期状態に戻しますか？")){ localStorage.removeItem(DEMO_DB_KEY); location.reload(); } });
+const $ = id => document.getElementById(id);
+const WD = ["日","月","火","水","木","金","土"];
+const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
+function fmtDate(dstr){ const d=new Date(dstr+"T00:00:00"); return (d.getMonth()+1)+"月"+d.getDate()+"日（"+WD[d.getDay()]+"）"; }
+function todayStr(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function addDays(dstr,n){ const d=new Date(dstr+"T00:00:00"); d.setDate(d.getDate()+n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function nowTime(){ const d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ---------- 料金計算 ---------- */
+function bandFareGeneral(km){
+  if (km == null || isNaN(km) || km < 0) km = 0;
+  const n = Math.floor(km);
+  if (n <= 20) return 2000 + 300*n;
+  return 8000 + 400*(n-20);
+}
+function bandFareIsland(km){
+  if (km == null || isNaN(km) || km < 0) km = 0;
+  if (km < 2) return 1400;
+  const n = Math.floor(km);
+  if (n <= 9) return 1400 + 200*(n-1);
+  return 3300 + 300*(n-10);
+}
+function calcFare(o){
+  const base = o.fare_type === "island" ? bandFareIsland(o.distance_km) : bandFareGeneral(o.distance_km);
+  let total = base + (o.stopover_min||0)*100 + (o.pickup_fee||0);
+  if (o.half_price) total = Math.floor(total/2);
+  return total;
+}
+const AUTO_TAGS = ["【クレジット】","【QR決済】","【島割】","【迎車500円】","【迎車1000円】","【半額】"];
+function stripTags(memo){ let m = memo||""; for (const t of AUTO_TAGS) m = m.split(t).join(""); return m.replace(/\s+/g," ").trim(); }
+function buildMemo(o){
+  const tags = [];
+  if (o.payment === "card") tags.push("【クレジット】");
+  if (o.payment === "qr") tags.push("【QR決済】");
+  if (o.fare_type === "island") tags.push("【島割】");
+  if (o.pickup_fee === 500) tags.push("【迎車500円】");
+  if (o.pickup_fee === 1000) tags.push("【迎車1000円】");
+  if (o.half_price) tags.push("【半額】");
+  const user = stripTags(o.memo||"");
+  return (tags.join(" ") + (user ? " " + user : "")).trim();
+}
+const PAY_LABEL = {cash:"現金", card:"カード", qr:"QR決済"};
+
+/* ---------- テーマ切替（ライト／ダーク） ---------- */
+function applyTheme(t, save){
+  document.documentElement.dataset.theme = t;
+  if (save) { try{ localStorage.setItem("nippo-theme", t); }catch(e){} }
+  document.querySelectorAll(".themeBtn").forEach(b => b.textContent = (t === "dark" ? "ライトに切替" : "ダークに切替"));
+  const mc = document.querySelector('meta[name="theme-color"]');
+  if (mc) mc.setAttribute("content", t === "dark" ? "#23282e" : "#3d4f61");
+}
+document.querySelectorAll(".themeBtn").forEach(b => b.addEventListener("click", () => {
+  applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
+}));
+applyTheme(document.documentElement.dataset.theme || "light", false);
+</script>
+<script>
+/* ---------- 運行フォーム ---------- */
+function segHTML(field, opts, cur){
+  return '<div class="seg" data-seg="'+field+'">' + opts.map(o =>
+    '<button type="button" data-v="'+o.v+'" class="'+(String(cur)===String(o.v)?"on":"")+'">'+o.label+'</button>').join("") + '</div>';
+}
+function tripFormHTML(v){
+  v = v || {};
+  const g = (k,d) => (v[k] != null && v[k] !== "" ? v[k] : (d||""));
+  return '<div class="tripform">'
+  + '<div class="row"><div><label>お客様名</label><input data-f="customer_name" value="'+esc(g("customer_name"))+'" placeholder="お客様名"></div>'
+  + '<div><label>車のナンバー</label><input data-f="car_number" value="'+esc(g("car_number"))+'" placeholder="例：4058"></div></div>'
+  + '<div class="row"><div><label>迎え場所</label><input data-f="pickup" value="'+esc(g("pickup"))+'"><button type="button" class="btn btn-gps" data-gps="pickup">現在地</button></div>'
+  + '<div><label>送り先</label><input data-f="destination" value="'+esc(g("destination"))+'"><button type="button" class="btn btn-gps" data-gps="destination">到着地</button></div></div>'
+  + '<div class="row row-time"><div><label>出発時間</label><input data-f="start_time" type="time" value="'+esc(g("start_time")).slice(0,5)+'"><button type="button" class="btn btn-now" data-now="start_time">今</button></div>'
+  + '<div><label>終了時間</label><input data-f="end_time" type="time" value="'+esc(g("end_time")).slice(0,5)+'"><button type="button" class="btn btn-now" data-now="end_time">今</button></div></div>'
+  + '<div class="row row-short"><div><label>距離（km）</label><input data-f="distance_km" type="number" step="0.1" min="0" inputmode="decimal" value="'+esc(g("distance_km"))+'"></div>'
+  + '<div><label>立ち寄り（分）</label><input data-f="stopover_min" type="number" min="0" inputmode="numeric" value="'+esc(g("stopover_min"))+'"></div></div>'
+  + '<label>料金の種類</label>' + segHTML("fare_type", [{v:"general",label:"一般料金"},{v:"island",label:"島割"}], g("fare_type","general"))
+  + '<label>迎車料金</label>' + segHTML("pickup_fee", [{v:"0",label:"なし"},{v:"500",label:"500円"},{v:"1000",label:"1,000円"}], g("pickup_fee","0"))
+  + '<div class="row"><div><label>支払い</label><select data-f="payment">'
+  +   '<option value="cash"'+(g("payment","cash")==="cash"?" selected":"")+'>現金</option>'
+  +   '<option value="card"'+(g("payment")==="card"?" selected":"")+'>カード</option>'
+  +   '<option value="qr"'+(g("payment")==="qr"?" selected":"")+'>QR決済</option></select></div>'
+  + '<div><label>半額</label><div class="seg" data-seg="half_price"><button type="button" data-v="0" class="'+(g("half_price")?"":"on")+'">なし</button><button type="button" data-v="1" class="'+(g("half_price")?"on":"")+'">半額</button></div></div></div>'
+  + '<label>料金（円）</label><input data-f="fare" type="number" min="0" inputmode="numeric" value="'+esc(g("fare"))+'">'
+  + '<div style="font-size:12px;color:var(--sub);margin-top:4px">距離から自動計算されます（手入力で上書き可） <a href="#" data-resetfare="1">自動計算に戻す</a></div>'
+  + '<label>備考（メモ）</label><input data-f="memo" value="'+esc(stripTags(g("memo")))+'">'
+  + '<div style="font-size:12px;color:var(--sub);margin-top:4px">保存時の備考：<span data-memopreview></span></div>'
+  + '</div>';
+}
+function segValue(root, field){
+  const s = root.querySelector('[data-seg="'+field+'"]');
+  const on = s ? s.querySelector("button.on") : null;
+  return on ? on.dataset.v : null;
+}
+function gatherForm(root){
+  const q = f => root.querySelector('[data-f="'+f+'"]');
+  const o = {
+    customer_name: q("customer_name").value.trim(),
+    car_number: q("car_number").value.trim(),
+    pickup: q("pickup").value.trim(),
+    destination: q("destination").value.trim(),
+    start_time: q("start_time").value || null,
+    end_time: q("end_time").value || null,
+    distance_km: parseFloat(q("distance_km").value) || 0,
+    stopover_min: parseInt(q("stopover_min").value) || 0,
+    fare_type: segValue(root,"fare_type") || "general",
+    pickup_fee: parseInt(segValue(root,"pickup_fee") || "0"),
+    half_price: segValue(root,"half_price") === "1",
+    payment: q("payment").value,
+    fare: parseInt(q("fare").value),
+    memo: q("memo").value
+  };
+  if (isNaN(o.fare)) o.fare = calcFare(o);
+  o.memo = buildMemo(o);
+  return o;
+}
+function refreshForm(root){
+  const q = f => root.querySelector('[data-f="'+f+'"]');
+  const tmp = {
+    distance_km: parseFloat(q("distance_km").value) || 0,
+    stopover_min: parseInt(q("stopover_min").value) || 0,
+    fare_type: segValue(root,"fare_type") || "general",
+    pickup_fee: parseInt(segValue(root,"pickup_fee") || "0"),
+    half_price: segValue(root,"half_price") === "1",
+    payment: q("payment").value,
+    memo: q("memo").value
+  };
+  if (!root.dataset.fareOverride) q("fare").value = calcFare(tmp);
+  const pv = root.querySelector("[data-memopreview]");
+  if (pv) pv.textContent = buildMemo(tmp) || "（なし）";
+}
+function wireForm(root){
+  root.querySelectorAll("[data-seg]").forEach(seg => {
+    seg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      seg.querySelectorAll("button").forEach(x => x.classList.remove("on"));
+      b.classList.add("on");
+      refreshForm(root);
+    }));
+  });
+  root.querySelectorAll("[data-f]").forEach(el => {
+    el.addEventListener("input", () => {
+      if (el.dataset.f === "fare") root.dataset.fareOverride = "1";
+      refreshForm(root);
+    });
+  });
+  const rf = root.querySelector("[data-resetfare]");
+  if (rf) rf.addEventListener("click", e => { e.preventDefault(); delete root.dataset.fareOverride; refreshForm(root); });
+  root.querySelectorAll("[data-now]").forEach(b => b.addEventListener("click", () => {
+    root.querySelector('[data-f="'+b.dataset.now+'"]').value = nowTime();
+  }));
+  root.querySelectorAll("[data-gps]").forEach(b => b.addEventListener("click", () => gpsFill(root, b)));
+  refreshForm(root);
+}
+/* ---------- 操作音（押せたか分かるように） ---------- */
+let AC = null;
+function primeAudio(){
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === "suspended") AC.resume();
+  } catch(e){}
+}
+function tone(freq, at, dur){
+  if (!AC) return;
+  try {
+    const t0 = AC.currentTime + at;
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(1.0, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  } catch(e){}
+}
+function sndTap(){ primeAudio(); tone(880, 0, 0.08); }
+function sndSave(){ primeAudio(); tone(740, 0, 0.09); tone(1175, 0.1, 0.14); }
+document.addEventListener("click", e => {
+  if (e.target.closest && e.target.closest("button, summary")) sndTap();
+}, true);
+function inRing(lon, lat, ring){
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if (((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function azaLookup(lat, lon){
+  if (!window.AZA_DATA) return "";
+  for (const pair of window.AZA_DATA) {
+    const name = pair[0], polys = pair[1];
+    for (const poly of polys) {
+      if (inRing(lon, lat, poly[0]) && !poly.slice(1).some(h => inRing(lon, lat, h))) return name;
+    }
+  }
+  return "";
+}
+async function resolvePlaceName(lat, lon){
+  const az = azaLookup(lat, lon);
+  if (az) return az;
+  try {
+    const r = await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+lat+"&lon="+lon+"&zoom=18&addressdetails=1", {headers:{"Accept-Language":"ja"}});
+    const j = await r.json();
+    const a = j.address || {};
+    const p = a.quarter || (a.neighbourhood || "").replace(/[一二三四五六七八九十0-9]+丁目$/, "") || a.suburb || "";
+    if (p) return p;
+  } catch(e){}
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 5000);
+    const r = await fetch("https://mreversegeocode.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat="+lat+"&lon="+lon, {signal: ctl.signal});
+    clearTimeout(t);
+    const j = await r.json();
+    const lv = j && j.results && j.results.lv01Nm;
+    if (lv) return String(lv).replace(/^大字/, "");
+  } catch(e){}
+  try {
+    const r = await fetch("https://geoapi.heartrails.com/api/json?method=searchByGeoLocation&x="+lon+"&y="+lat);
+    const j = await r.json();
+    const loc = j && j.response && j.response.location && j.response.location[0];
+    if (loc && loc.town) return loc.town;
+  } catch(e){}
+  return "";
+}
+function gpsFill(root, btn){
+  const field = btn.dataset.gps;
+  const input = root.querySelector('[data-f="'+field+'"]');
+  const old = btn.textContent;
+  btn.textContent = "取得中…"; btn.disabled = true;
+  let best = null, wid = null, done = false;
+  const started = Date.now();
+  const finish = async () => {
+    if (done) return; done = true;
+    if (wid !== null) navigator.geolocation.clearWatch(wid);
+    if (!best){ alert("位置情報が取得できませんでした"); btn.textContent = old; btn.disabled = false; return; }
+    const {latitude:lat, longitude:lon} = best.coords;
+    const place = await resolvePlaceName(lat, lon);
+    if (place) {
+      input.value = place;
+      btn.textContent = old; btn.disabled = false;
+    } else {
+      btn.textContent = "地名が取れませんでした";
+      setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 3000);
+    }
+  };
+  wid = navigator.geolocation.watchPosition(pos => {
+    if (!best || pos.coords.accuracy < best.coords.accuracy) best = pos;
+    if (best.coords.accuracy <= 30 || Date.now() - started > 12000) finish();
+  }, err => { if (err.code === 1) finish(); }, {enableHighAccuracy:true, timeout:15000, maximumAge:0});
+  setTimeout(finish, 13000);
+}
+</script>
+<script>
+/* ---------- 日次 ---------- */
+let currentDate = todayStr();
+let dayTrips = [], dayExpenses = [], dayCancels = 0;
+function totals(trips, expenses){
+  const t = {sales:0, count:trips.length, dist:0, cash:0, card:0, qr:0, islCount:0, islSum:0, halfCount:0, halfSum:0, exp:0};
+  for (const x of trips){
+    t.sales += x.fare; t.dist += Number(x.distance_km)||0;
+    if (x.payment==="cash") t.cash += x.fare; else if (x.payment==="card") t.card += x.fare; else if (x.payment==="qr") t.qr += x.fare;
+    if (x.fare_type==="island"){ t.islCount++; t.islSum += x.fare; }
+    if (x.half_price){ t.halfCount++; t.halfSum += x.fare; }
+  }
+  for (const e of expenses) t.exp += e.amount;
+  t.balance = t.sales - t.exp;
+  return t;
+}
+function summaryHTML(t, cancels){
+  return '<div class="sum-grid">'
+  + '<div class="k">売上合計</div><div class="v sum-big">'+yen(t.sales)+'</div>'
+  + '<div class="k">件数</div><div class="v">'+t.count+'件</div>'
+  + '<div class="k">キャンセル</div><div class="v">'+(cancels||0)+'件</div>'
+  + '<div class="k">走行距離</div><div class="v">'+t.dist.toFixed(1)+'km</div>'
+  + '<div class="k">現金</div><div class="v">'+yen(t.cash)+'</div>'
+  + '<div class="k">カード</div><div class="v">'+yen(t.card)+'</div>'
+  + '<div class="k">QR決済</div><div class="v">'+yen(t.qr)+'</div>'
+  + '<div class="k">島割</div><div class="v">'+t.islCount+'件／'+yen(t.islSum)+'</div>'
+  + '<div class="k">半額</div><div class="v">'+t.halfCount+'件／'+yen(t.halfSum)+'</div>'
+  + '<div class="k">経費</div><div class="v">'+yen(t.exp)+'</div>'
+  + '<div class="k">差引</div><div class="v sum-big">'+yen(t.balance)+'</div></div>';
+}
+/* 営業日は20時始まり: 並び順は「20:00を起点に深夜を後ろへ回す」営業時間順にする */
+function bizKey(t){
+  if (!t) return null;
+  const parts = String(t).slice(0,5).split(":");
+  const mins = Number(parts[0]) * 60 + Number(parts[1]) - 20 * 60;
+  return mins < 0 ? mins + 1440 : mins;
+}
+function tripSortKey(x){
+  const k = bizKey(x.start_time);
+  if (k !== null) return k;
+  const e = bizKey(x.end_time);
+  if (e !== null) return e;
+  return 99999;
+}
+function byBizOrder(a, b){
+  return tripSortKey(a) - tripSortKey(b) || String(a.created_at || "").localeCompare(String(b.created_at || ""));
+}
+async function loadDay(){
+  const [tr, ex, nt] = await Promise.all([
+    sb.from("trips").select("*").eq("date", currentDate).order("start_time", {ascending:true, nullsFirst:false}).order("created_at", {ascending:true}),
+    sb.from("expenses").select("*").eq("date", currentDate).order("created_at", {ascending:true}),
+    sb.from("day_notes").select("*").eq("date", currentDate).maybeSingle()
+  ]);
+  dayTrips = tr.data || []; dayExpenses = ex.data || [];
+  dayTrips.sort(byBizOrder);
+  dayCancels = (nt.data && nt.data.cancels != null) ? nt.data.cancels : 0;
+  $("daySummary").innerHTML = summaryHTML(totals(dayTrips, dayExpenses), dayCancels);
+  renderTrips(); renderExpenses();
+  $("dayMemo").value = nt.data ? nt.data.memo : "";
+  $("cancelCount").value = dayCancels;
+}
+function tripCardHTML(x){
+  const badges = (x.fare_type==="island" ? '<span class="badge island">島割</span>' : "")
+    + (x.half_price ? '<span class="badge half">半額</span>' : "")
+    + (x.pickup_fee ? '<span class="badge">迎車'+x.pickup_fee+'円</span>' : "");
+  const route = (x.pickup || "―") + " → " + (x.destination || "―");
+  const times = (x.start_time ? x.start_time.slice(0,5) : "―") + "〜" + (x.end_time ? x.end_time.slice(0,5) : "―");
+  return '<div class="t1">'+esc(x.customer_name || "（名前なし）")+badges+'</div>' + (x.car_number ? '<div class="t2">車番 <span class="carnum">'+esc(x.car_number)+'</span></div>' : "")
+  + '<div class="t2">'+esc(route)+'</div>'
+  + '<div class="t2">'+times+'／'+(Number(x.distance_km)||0).toFixed(1)+'km／'+PAY_LABEL[x.payment]+(x.memo ? '／'+esc(x.memo) : "")+'</div>'
+  + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><span class="fare">'+yen(x.fare)+'</span></div>'
+  + '<div class="acts"><button class="btn btn-sub btn-small" data-edit="'+x.id+'">編集</button><button class="btn btn-danger btn-small" data-del="'+x.id+'">削除</button></div>';
+}
+function renderTrips(){
+  const w = $("tripList");
+  if (!dayTrips.length){ w.innerHTML = '<div style="color:var(--sub)">この日の運行はまだありません</div>'; return; }
+  w.innerHTML = dayTrips.map(x => '<div class="trip" id="trip-'+x.id+'">'+tripCardHTML(x)+'</div>').join("");
+  w.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => startEdit(b.dataset.edit)));
+  w.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => delTrip(b.dataset.del)));
+}
+function startEdit(id){
+  const x = dayTrips.find(t => t.id === id); if (!x) return;
+  const card = $("trip-"+id);
+  card.innerHTML = tripFormHTML(x) + '<div class="acts"><button class="btn btn-main btn-small" data-saveedit>更新する</button><button class="btn btn-sub btn-small" data-canceledit>キャンセル</button></div><div class="msg"></div>';
+  const form = card.querySelector(".tripform");
+  wireForm(form);
+  card.querySelector("[data-saveedit]").addEventListener("click", async (ev) => {
+    const ebtn = ev.currentTarget;
+    if (ebtn.disabled) return;
+    ebtn.disabled = true;
+    primeAudio();
+    const o = gatherForm(form); o.date = currentDate;
+    const {error} = await sb.from("trips").update(o).eq("id", id);
+    if (error){ card.querySelector(".msg").textContent = "保存に失敗しました: " + error.message; card.querySelector(".msg").className = "msg err"; ebtn.disabled = false; return; }
+    sndSave();
+    loadDay();
+  });
+  card.querySelector("[data-canceledit]").addEventListener("click", renderTrips);
+}
+async function delTrip(id){
+  if (!confirm("この記録を削除しますか？")) return;
+  const {error} = await sb.from("trips").delete().eq("id", id);
+  if (error){ alert("削除に失敗しました: " + error.message); return; }
+  loadDay();
+}
+function renderExpenses(){
+  const w = $("expenseList");
+  if (!dayExpenses.length){ w.innerHTML = '<div style="color:var(--sub)">経費はまだありません</div>'; return; }
+  w.innerHTML = dayExpenses.map(e => '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span>'+esc(e.label)+'</span><span>'+yen(e.amount)+' <button class="btn btn-danger btn-small" data-expdel="'+e.id+'">削除</button></span></div>').join("");
+  w.querySelectorAll("[data-expdel]").forEach(b => b.addEventListener("click", async () => {
+    if (!confirm("この経費を削除しますか？")) return;
+    await sb.from("expenses").delete().eq("id", b.dataset.expdel); loadDay();
+  }));
+}
+/* 追加フォーム */
+function buildSingleForm(){
+  $("singleFormWrap").innerHTML = tripFormHTML({}) + '<div style="height:10px"></div><button class="btn btn-main" id="singleSave">保存する</button>';
+  wireForm($("singleFormWrap").querySelector(".tripform"));
+  $("singleSave").addEventListener("click", saveSingle);
+}
+function buildBatchForm(){
+  let h = "";
+  for (let i=1;i<=20;i++) h += '<div class="batchrow"><div class="rh">'+i+'件目</div>'+tripFormHTML({})+'</div>';
+  $("batchFormWrap").innerHTML = h + '<button class="btn btn-main" id="batchSave">まとめて保存する</button>';
+  $("batchFormWrap").querySelectorAll(".tripform").forEach(wireForm);
+  $("batchSave").addEventListener("click", saveBatch);
+}
+function isEmptyTrip(o){ return !o.customer_name && !o.pickup && !o.destination && !(o.distance_km>0); }
+async function saveSingle(){
+  const btn = $("singleSave");
+  if (btn && btn.disabled) return;
+  if (btn) btn.disabled = true;
+  primeAudio();
+  const form = $("singleFormWrap").querySelector(".tripform");
+  const o = gatherForm(form); o.date = currentDate;
+  const msg = $("formMsg");
+  if (isEmptyTrip(o)){ msg.textContent = "何か入力してから保存してください"; msg.className = "msg err"; if (btn) btn.disabled = false; return; }
+  const {error} = await sb.from("trips").insert(o);
+  if (error){ msg.textContent = "保存に失敗しました: " + error.message; msg.className = "msg err"; if (btn) btn.disabled = false; return; }
+  sndSave();
+  msg.textContent = "保存しました"; msg.className = "msg ok";
+  buildSingleForm(); loadDay();
+}
+async function saveBatch(){
+  const bbtn = $("batchSave");
+  if (bbtn && bbtn.disabled) return;
+  if (bbtn) bbtn.disabled = true;
+  primeAudio();
+  const rows = [];
+  $("batchFormWrap").querySelectorAll(".tripform").forEach(f => {
+    const o = gatherForm(f); o.date = currentDate;
+    if (!isEmptyTrip(o)) rows.push(o);
+  });
+  const msg = $("formMsg");
+  if (!rows.length){ msg.textContent = "入力された行がありません"; msg.className = "msg err"; if (bbtn) bbtn.disabled = false; return; }
+  const {error} = await sb.from("trips").insert(rows);
+  if (error){ msg.textContent = "保存に失敗しました: " + error.message; msg.className = "msg err"; if (bbtn) bbtn.disabled = false; return; }
+  sndSave();
+  msg.textContent = rows.length + "件を保存しました"; msg.className = "msg ok";
+  buildBatchForm(); loadDay();
+}
+</script>
+<script>
+/* ---------- 月次 ---------- */
+let monthData = null;
+async function loadMonth(){
+  const mv = $("monthInput").value; if (!mv) return;
+  const [y, m] = mv.split("-").map(Number);
+  const first = mv + "-01";
+  const next = y + "-" + String(m === 12 ? 1 : m + 1).padStart(2,"0") + "-01";
+  const nextY = m === 12 ? y + 1 : y;
+  const nextStr = (m === 12 ? nextY : y) + "-" + String(m === 12 ? 1 : m + 1).padStart(2,"0") + "-01";
+  const [tr, ex, nt] = await Promise.all([
+    sb.from("trips").select("*").gte("date", first).lt("date", nextStr).order("date", {ascending:true}).order("start_time", {ascending:true, nullsFirst:false}),
+    sb.from("expenses").select("*").gte("date", first).lt("date", nextStr),
+    sb.from("day_notes").select("*").gte("date", first).lt("date", nextStr)
+  ]);
+  const trips = tr.data || [], expenses = ex.data || [], notes = nt.data || [];
+  trips.sort((a, b) => String(a.date).localeCompare(String(b.date)) || byBizOrder(a, b));
+  const byDate = {};
+  for (const x of trips){ (byDate[x.date] = byDate[x.date] || {trips:[], expenses:[], memo:""}).trips.push(x); }
+  for (const e of expenses){ (byDate[e.date] = byDate[e.date] || {trips:[], expenses:[], memo:""}).expenses.push(e); }
+  for (const n of notes){ const g = (byDate[n.date] = byDate[n.date] || {trips:[], expenses:[], memo:"", cancels:0}); g.memo = n.memo; g.cancels = n.cancels || 0; }
+  const dates = Object.keys(byDate).sort();
+  monthData = {y, m, trips, expenses, byDate, dates, totals: totals(trips, expenses), cancelsTotal: notes.reduce((s, n) => s + (n.cancels || 0), 0)};
+  const t = monthData.totals;
+  $("monthSummary").innerHTML = '<div class="sum-grid">'
+    + '<div class="k">売上合計</div><div class="v sum-big">'+yen(t.sales)+'</div>'
+    + '<div class="k">件数</div><div class="v">'+t.count+'件</div>'
+    + '<div class="k">キャンセル</div><div class="v">'+monthData.cancelsTotal+'件</div>'
+    + '<div class="k">稼働日数</div><div class="v">'+dates.length+'日</div>'
+    + '<div class="k">走行距離</div><div class="v">'+t.dist.toFixed(1)+'km</div>'
+    + '<div class="k">現金</div><div class="v">'+yen(t.cash)+'</div>'
+    + '<div class="k">カード</div><div class="v">'+yen(t.card)+'</div>'
+    + '<div class="k">QR決済</div><div class="v">'+yen(t.qr)+'</div>'
+    + '<div class="k">島割</div><div class="v">'+t.islCount+'件／'+yen(t.islSum)+'</div>'
+    + '<div class="k">半額</div><div class="v">'+t.halfCount+'件／'+yen(t.halfSum)+'</div>'
+    + '<div class="k">経費</div><div class="v">'+yen(t.exp)+'</div>'
+    + '<div class="k">差引</div><div class="v sum-big">'+yen(t.balance)+'</div></div>';
+  $("monthDays").innerHTML = dates.length ? '<table><tr><th>日付</th><th class="num">件数</th><th class="num">キャンセル</th><th class="num">売上</th><th class="num">経費</th><th class="num">差引</th></tr>'
+    + dates.map(d => { const dt = totals(byDate[d].trips, byDate[d].expenses);
+      return '<tr><td><a href="#" data-jump="'+d+'">'+fmtDate(d)+'</a></td><td class="num">'+dt.count+'件</td><td class="num">'+(byDate[d].cancels||0)+'件</td><td class="num">'+yen(dt.sales)+'</td><td class="num">'+yen(dt.exp)+'</td><td class="num">'+yen(dt.balance)+'</td></tr>'; }).join("") + '</table>'
+    : '<div style="color:var(--sub)">この月の記録はありません</div>';
+  $("monthDays").querySelectorAll("[data-jump]").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault(); currentDate = a.dataset.jump; $("dateInput").value = currentDate;
+    $("monthView").classList.add("hidden"); $("dayView").classList.remove("hidden"); loadDay();
+  }));
+}
+/* ---------- 印刷 ---------- */
+function tripTableHTML(trips){
+  const tw = t => { let w = 0; for (const ch of (t || "")) w += /[ -~]/.test(ch) ? 0.55 : 1; return w; };
+  let maxP = 4, maxD = 4;
+  for (const t of trips){ maxP = Math.max(maxP, tw(t.pickup)); maxD = Math.max(maxD, tw(t.destination)); }
+  const wP = Math.min(20, Math.max(10, 4 + maxP * 1.55));
+  const wD = Math.min(20, Math.max(10, 4 + maxD * 1.55));
+  let wMemo = 100 - (4 + 13 + 12 + wP + 8 + 8 + wD + 9 + 6);
+  let wName = 13;
+  if (wMemo > 20){ wName += wMemo - 20; wMemo = 20; }
+  if (wMemo < 12) wMemo = 12;
+  const R = v => Math.round(v * 10) / 10;
+  let h = '<table class="report"><colgroup><col style="width:4%"><col style="width:' + R(wName) + '%"><col style="width:12%"><col style="width:' + R(wP) + '%"><col style="width:8%"><col style="width:8%"><col style="width:' + R(wD) + '%"><col style="width:9%"><col style="width:6%"><col style="width:' + R(wMemo) + '%"></colgroup>'
+  + '<tr><th rowspan="2">No.</th><th rowspan="2">お客様名</th><th rowspan="2">代行車<br>(No.)</th><th colspan="2">開始</th><th colspan="2">終了</th><th rowspan="2">金額</th><th rowspan="2">距離<br>(km)</th><th rowspan="2">備考</th></tr>'
+  + '<tr><th>迎え場所</th><th>開始時間</th><th>終了時間</th><th>送り先</th></tr>'
+  + trips.map((x,i) => '<tr><td class="c">'+(i+1)+'</td><td>'+esc(x.customer_name)+'</td><td class="c nw">'+esc(x.car_number || "")+'</td>'
+    + '<td>'+esc(x.pickup)+'</td><td class="c">'+(x.start_time ? x.start_time.slice(0,5) : "")+'</td><td class="c">'+(x.end_time ? x.end_time.slice(0,5) : "")+'</td><td>'+esc(x.destination)+'</td>'
+    + '<td class="r">'+yen(x.fare)+'</td><td class="r">'+(Number(x.distance_km)||0).toFixed(1)+'</td><td>'+esc(x.memo)+'</td></tr>').join("");
+  return h + '</table>';
+}
+/* ---------- 天気（印刷用・Open-Meteo、石垣島） ---------- */
+const WX_LABEL = {0:"晴れ",1:"晴れ",2:"晴れ時々くもり",3:"くもり",45:"霧",48:"霧",51:"小雨",53:"小雨",55:"雨",56:"雨",57:"雨",61:"小雨",63:"雨",65:"大雨",66:"雨",67:"雨",71:"雪",73:"雪",75:"雪",77:"雪",80:"にわか雨",81:"にわか雨",82:"にわか雨",85:"雪",86:"雪",95:"雷雨",96:"雷雨",99:"雷雨"};
+const wxCache = {};
+async function fetchWeather(dates){
+  const need = dates.filter(d => !(d in wxCache));
+  if (!need.length) return;
+  const sorted = need.slice().sort();
+  const qs = "latitude=24.3365&longitude=124.1752&daily=weather_code&timezone=Asia%2FTokyo&start_date=" + sorted[0] + "&end_date=" + sorted[sorted.length - 1];
+  for (const base of ["https://api.open-meteo.com/v1/forecast?", "https://archive-api.open-meteo.com/v1/archive?"]){
+    try {
+      const r = await fetch(base + qs);
+      if (r.ok){
+        const j = await r.json();
+        const times = (j.daily && j.daily.time) || [], codes = (j.daily && j.daily.weather_code) || [];
+        times.forEach((d, i) => { if (WX_LABEL[codes[i]]) wxCache[d] = WX_LABEL[codes[i]]; });
+      }
+    } catch(e) {}
+    if (dates.every(d => d in wxCache)) break;
+  }
+  for (const d of dates) if (!(d in wxCache)) wxCache[d] = "";
+}
+function dayReportHTML(dstr, trips, expenses, memo, cancels, breakBefore, wx){
+  const t = totals(trips, expenses);
+  const d = new Date(dstr+"T00:00:00");
+  const dateLine = d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日（"+WD[d.getDay()]+"）";
+  return '<div'+(breakBefore ? ' class="daybreak"' : "")+'>'
+  + '<table class="rheadtab"><tr><td class="rh-left"><span class="rtitle">乗務日報</span><span class="rdate">'+dateLine+'　天候（' + (wx || "　　") + '）</span></td>'
+  + '<td class="rh-right"><table class="rcancel"><tr><th>キャンセル数</th></tr><tr><td>'+(cancels||0)+'件</td></tr></table></td></tr></table>'
+  + tripTableHTML(trips)
+  + '<table class="rtotal"><tr><th>売上金</th><td class="r">'+yen(t.sales)+'</td><th>現金</th><td class="r">'+yen(t.cash)+'</td><th>カード</th><td class="r">'+yen(t.card)+'</td><th>QR決済</th><td class="r">'+yen(t.qr)+'</td><th>経費</th><td class="r">'+yen(t.exp)+'</td><th>差引</th><td class="r">'+yen(t.balance)+'</td></tr></table>'
+  + '<p class="sumline">件数 '+t.count+'件 ／ 走行距離 '+t.dist.toFixed(1)+'km ／ 島割 '+t.islCount+'件 '+yen(t.islSum)+(t.halfCount ? ' ／ 半額 '+t.halfCount+'件 '+yen(t.halfSum) : '')+'</p>'
+  + (expenses.length ? '<h2>経費</h2><table><tr><th>内容</th><th class="num">金額</th></tr>' + expenses.map(e => '<tr><td>'+esc(e.label)+'</td><td class="num">'+yen(e.amount)+'</td></tr>').join("") + '</table>' : "")
+  + (memo ? '<h2>メモ</h2><p>'+esc(memo)+'</p>' : "") + '</div>';
+}
+function doPrint(html){ $("printArea").innerHTML = html; window.print(); }
+async function printDay(){
+  await fetchWeather([currentDate]);
+  doPrint(dayReportHTML(currentDate, dayTrips, dayExpenses, $("dayMemo").value, dayCancels, false, wxCache[currentDate]));
+}
+function monthHeadHTML(){
+  const t = monthData.totals;
+  return '<h1>運転代行 月次日報　'+monthData.y+'年'+monthData.m+'月</h1>'
+  + '<p class="sumline">売上合計 '+yen(t.sales)+' ／ 件数 '+t.count+'件 ／ 稼働 '+monthData.dates.length+'日 ／ 走行距離 '+t.dist.toFixed(1)+'km ／ キャンセル '+monthData.cancelsTotal+'件</p>'
+  + '<p class="sumline">現金 '+yen(t.cash)+' ／ カード '+yen(t.card)+' ／ QR決済 '+yen(t.qr)+' ／ 島割 '+t.islCount+'件 '+yen(t.islSum)+'</p>'
+  + '<p class="sumline">経費 '+yen(t.exp)+' ／ 差引 '+yen(t.balance)+'</p>'
+  + '<h2>日別</h2><table><tr><th>日付</th><th class="num">件数</th><th class="num">キャンセル</th><th class="num">売上</th><th class="num">経費</th><th class="num">差引</th></tr>'
+  + monthData.dates.map(d => { const dt = totals(monthData.byDate[d].trips, monthData.byDate[d].expenses);
+    return '<tr><td>'+fmtDate(d)+'</td><td class="num">'+dt.count+'件</td><td class="num">'+(monthData.byDate[d].cancels||0)+'件</td><td class="num">'+yen(dt.sales)+'</td><td class="num">'+yen(dt.exp)+'</td><td class="num">'+yen(dt.balance)+'</td></tr>'; }).join("") + '</table>';
+}
+function printMonth(){ if (monthData) doPrint(monthHeadHTML()); }
+async function printMonthFull(){
+  if (!monthData) return;
+  await fetchWeather(monthData.dates);
+  let h = '<h1>運転代行 月次日報（全日分）　'+monthData.y+'年'+monthData.m+'月</h1>' + monthHeadHTML().split("</h1>")[1];
+  for (const d of monthData.dates){
+    const g = monthData.byDate[d];
+    h += dayReportHTML(d, g.trips, g.expenses, g.memo, g.cancels || 0, true, wxCache[d]);
+  }
+  doPrint(h);
+}
+/* ---------- Excel保存 ---------- */
+function xlsxReady(){
+  if (typeof XLSX !== "undefined") return true;
+  alert("Excel保存の部品を読み込めませんでした。ネット接続を確認して、もう一度押してください。");
+  return false;
+}
+const TRIP_HEAD = ["No.","お客様名","代行車(No.)","迎え場所","開始時間","終了時間","送り先","金額","距離(km)","支払い","備考"];
+function tripRow(x, i){
+  return [i+1, x.customer_name || "", x.car_number || "", x.pickup || "", x.start_time ? x.start_time.slice(0,5) : "", x.end_time ? x.end_time.slice(0,5) : "", x.destination || "", x.fare, Number(x.distance_km) || 0, PAY_LABEL[x.payment], x.memo || ""];
+}
+function excelDay(){
+  if (!xlsxReady()) return;
+  const t = totals(dayTrips, dayExpenses);
+  const rows = [["乗務日報", fmtDate(currentDate)], ["キャンセル数", dayCancels], [], TRIP_HEAD];
+  dayTrips.forEach((x, i) => rows.push(tripRow(x, i)));
+  rows.push([]);
+  rows.push(["売上金", t.sales, "現金", t.cash, "カード", t.card, "QR決済", t.qr, "経費", t.exp, "差引", t.balance]);
+  rows.push(["件数", t.count, "走行距離(km)", Number(t.dist.toFixed(1)), "島割", t.islCount + "件 " + yen(t.islSum)]);
+  if (dayExpenses.length){ rows.push([]); rows.push(["経費"]); dayExpenses.forEach(e => rows.push([e.label, e.amount])); }
+  const memo = $("dayMemo").value;
+  if (memo){ rows.push([]); rows.push(["メモ", memo]); }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "日報");
+  XLSX.writeFile(wb, "日報_" + currentDate + ".xlsx");
+}
+function excelMonth(){
+  if (!monthData || !xlsxReady()) return;
+  const wb = XLSX.utils.book_new();
+  const dr = [["日付","件数","キャンセル","売上","現金","カード","QR決済","島割件数","島割金額","経費","差引"]];
+  for (const d of monthData.dates){
+    const g = monthData.byDate[d]; const dt = totals(g.trips, g.expenses);
+    dr.push([d, dt.count, g.cancels || 0, dt.sales, dt.cash, dt.card, dt.qr, dt.islCount, dt.islSum, dt.exp, dt.balance]);
+  }
+  const t = monthData.totals;
+  dr.push(["合計", t.count, monthData.cancelsTotal, t.sales, t.cash, t.card, t.qr, t.islCount, t.islSum, t.exp, t.balance]);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dr), "日別集計");
+  const tr = [["日付"].concat(TRIP_HEAD)];
+  let cur = "", n = 0;
+  for (const x of monthData.trips){ if (x.date !== cur){ cur = x.date; n = 0; } n++; tr.push([x.date].concat(tripRow(x, n - 1))); }
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(tr), "運行明細");
+  XLSX.writeFile(wb, "日報_" + monthData.y + "年" + monthData.m + "月.xlsx");
+}
+const WAGE_GAS_URL = "https://script.google.com/macros/s/AKfycbwQ301FP870zCnchhYAD_eI38Vui5fzM_ukU6QKdVQek-5QwKlcVR5khN1zEd_wXs45wA/exec";
+const WAGE_GAS_KEY = "852b99254031364ca1cfe4dd";
+async function sendWage(){
+  if (!monthData) return;
+  const daily = monthData.dates.map(d => ({day: Number(d.slice(8, 10)), sales: totals(monthData.byDate[d].trips, monthData.byDate[d].expenses).sales}));
+  if (!daily.length){ alert("この月にはデータがありません"); return; }
+  const total = daily.reduce((a, x) => a + x.sales, 0);
+  if (!confirm(monthData.y + "年" + monthData.m + "月の売上（合計 " + total.toLocaleString() + "円）を賃金表へ送信します。よろしいですか？")) return;
+  const btn = $("wageSendBtn"); btn.disabled = true;
+  try {
+    await fetch(WAGE_GAS_URL, {method: "POST", mode: "no-cors", headers: {"Content-Type": "text/plain"}, body: JSON.stringify({key: WAGE_GAS_KEY, year: monthData.y, month: monthData.m, daily})});
+    sndSave();
+    alert("賃金表へ送信しました。Googleシートに反映されているか確認してください。");
+  } catch (e) {
+    alert("送信に失敗しました。ネット接続を確認してもう一度押してください。");
+  }
+  btn.disabled = false;
+}
+/* ---------- 料金表 ---------- */
+function fareTableHTML(fn, maxBand, label){
+  let h = '<table><tr><th>区間</th><th class="num">料金</th></tr>';
+  for (let n=0;n<=maxBand;n++){
+    const range = fn === bandFareIsland && n === 0 ? "0〜1.9km" : n + "〜" + n + ".9km";
+    const probe = fn === bandFareIsland && n === 0 ? 0 : n;
+    h += '<tr><td>'+range+'</td><td class="num">'+yen(fn(probe))+'</td></tr>';
+  }
+  return h + '</table>';
+}
+/* ---------- 認証・初期化 ---------- */
+function showLogin(){ $("loginRoot").classList.remove("hidden"); $("appRoot").classList.add("hidden"); }
+function showApp(){
+  $("loginRoot").classList.add("hidden"); $("appRoot").classList.remove("hidden");
+  $("dateInput").value = currentDate;
+  $("monthInput").value = currentDate.slice(0,7);
+  buildSingleForm(); buildBatchForm(); loadDay();
+}
+$("loginBtn").addEventListener("click", async () => {
+  const msg = $("loginMsg");
+  const {error} = await sb.auth.signInWithPassword({email: $("loginEmail").value.trim(), password: $("loginPass").value});
+  if (error){ msg.textContent = "ログインできませんでした。メールアドレスとパスワードを確認してください。"; msg.className = "msg err"; return; }
+  showApp();
+});
+$("logoutBtn").addEventListener("click", async () => { await sb.auth.signOut(); showLogin(); });
+$("prevDay").addEventListener("click", () => { currentDate = addDays(currentDate, -1); $("dateInput").value = currentDate; loadDay(); });
+$("nextDay").addEventListener("click", () => { currentDate = addDays(currentDate, 1); $("dateInput").value = currentDate; loadDay(); });
+$("dateInput").addEventListener("change", () => { if ($("dateInput").value){ currentDate = $("dateInput").value; loadDay(); } });
+$("toMonthBtn").addEventListener("click", () => { $("dayView").classList.add("hidden"); $("monthView").classList.remove("hidden"); $("monthInput").value = currentDate.slice(0,7); loadMonth(); });
+$("backToDay").addEventListener("click", () => { $("monthView").classList.add("hidden"); $("dayView").classList.remove("hidden"); });
+$("monthInput").addEventListener("change", loadMonth);
+$("printDayBtn").addEventListener("click", printDay);
+$("excelDayBtn").addEventListener("click", excelDay);
+$("printMonthBtn").addEventListener("click", printMonth);
+$("printMonthFullBtn").addEventListener("click", printMonthFull);
+$("excelMonthBtn").addEventListener("click", excelMonth);
+$("wageSendBtn").addEventListener("click", sendWage);
+$("formModeSeg").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+  $("formModeSeg").querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.add("on");
+  const batch = b.dataset.mode === "batch";
+  $("singleFormWrap").classList.toggle("hidden", batch);
+  $("batchFormWrap").classList.toggle("hidden", !batch);
+}));
+$("expAddBtn").addEventListener("click", async () => {
+  primeAudio();
+  const label = $("expLabel").value.trim(); const amount = parseInt($("expAmount").value) || 0;
+  const msg = $("expMsg");
+  if (!label || !amount){ msg.textContent = "内容と金額を入力してください"; msg.className = "msg err"; return; }
+  const {error} = await sb.from("expenses").insert({date: currentDate, label, amount});
+  if (error){ msg.textContent = "保存に失敗しました: " + error.message; msg.className = "msg err"; return; }
+  sndSave();
+  $("expLabel").value = ""; $("expAmount").value = ""; msg.textContent = "追加しました"; msg.className = "msg ok"; loadDay();
+});
+$("cancelMinus").addEventListener("click", () => { $("cancelCount").value = Math.max(0, (parseInt($("cancelCount").value) || 0) - 1); });
+$("cancelPlus").addEventListener("click", () => { $("cancelCount").value = (parseInt($("cancelCount").value) || 0) + 1; });
+$("memoSaveBtn").addEventListener("click", async () => {
+  primeAudio();
+  const msg = $("memoMsg");
+  dayCancels = Math.max(0, parseInt($("cancelCount").value) || 0);
+  $("cancelCount").value = dayCancels;
+  const {error} = await sb.from("day_notes").upsert({date: currentDate, memo: $("dayMemo").value, cancels: dayCancels}, {onConflict: "date"});
+  if (error){ msg.textContent = "保存に失敗しました: " + error.message; msg.className = "msg err"; return; }
+  sndSave();
+  $("daySummary").innerHTML = summaryHTML(totals(dayTrips, dayExpenses), dayCancels);
+  msg.textContent = "保存しました"; msg.className = "msg ok";
+});
+$("fareTableGeneral").innerHTML = fareTableHTML(bandFareGeneral, 41);
+$("fareTableIsland").innerHTML = fareTableHTML(bandFareIsland, 50);
+/* ---------- 立ち寄りタイマー（時間の確認用・料金計算には連動しない） ---------- */
+const SW_KEY = "nippo-stopwatch";
+let swState = {startTs: 0, elapsed: 0, running: false};
+try { const sv = JSON.parse(localStorage.getItem(SW_KEY) || "null"); if (sv && typeof sv.elapsed === "number") swState = sv; } catch(e) {}
+function swNow(){ return swState.elapsed + (swState.running ? Date.now() - swState.startTs : 0); }
+function swSave(){ try { localStorage.setItem(SW_KEY, JSON.stringify(swState)); } catch(e) {} }
+function swRender(){
+  const sec = Math.floor(swNow() / 1000);
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), ss = sec % 60;
+  $("swTime").textContent = (h > 0 ? h + ":" + String(m).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(ss).padStart(2, "0");
+  const sub = $("swMin");
+  if (swState.running) sub.textContent = "いま " + (Math.floor(sec / 60) + 1) + " 分目です";
+  else if (sec > 0) sub.textContent = Math.floor(sec / 60) + "分" + (sec % 60) + "秒 で止まっています";
+  else sub.textContent = "時間の確認用です（料金計算には連動しません）";
+  const tg = $("swToggle");
+  tg.textContent = swState.running ? "ストップ" : (sec > 0 ? "再開" : "スタート");
+  tg.classList.toggle("run", swState.running);
+}
+$("swToggle").addEventListener("click", () => {
+  if (swState.running){ swState.elapsed = swNow(); swState.running = false; }
+  else { swState.startTs = Date.now(); swState.running = true; }
+  swSave(); swRender();
+});
+$("swReset").addEventListener("click", () => { swState = {startTs: 0, elapsed: 0, running: false}; swSave(); swRender(); });
+setInterval(swRender, 500);
+swRender();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+(async () => {
+  const {data} = await sb.auth.getSession();
+  if (data.session) showApp(); else showLogin();
+})();
+</script>
+</body>
+</html>
