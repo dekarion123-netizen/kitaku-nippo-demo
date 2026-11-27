@@ -268,7 +268,7 @@ function demoSeed(){
   const d0 = demoDateStr(0), d1 = demoDateStr(1), d3 = demoDateStr(3), d5 = demoDateStr(5);
   T(d0, "20:15", "20:40", "高橋様", "12-34", "石垣港離島ターミナル", "真栄里", 2.6, 0, "general", 0, false, "cash", 2600, "");
   T(d0, "21:05", "21:50", "仲村様", "さ 72-72", "大川", "川平", 14.8, 0, "island", 1000, false, "qr", 5500, "");
-  T(d0, "22:30", "23:05", "宮良様", "す 35-38", "登野城", "白保", 7.4, 0, "general", 0, true, "cash", 2050, "");
+  T(d0, "22:30", "23:05", "宮良様", "す 35-38", "登野城", "白保", 7.4, 0, "general", 0, false, "cash", 4100, "");
   T(d0, "23:40", "00:25", "大浜様", "ゆ 73-66", "平得", "名蔵", 5.2, 10, "island", 0, false, "card", 3200, "");
   expenses.push({id: demoUuid(), date: d0, label: "ガソリン代", amount: 3000, created_at: d0 + "T19:00:00"});
   notes.push({date: d0, memo: "デモ用サンプルデータです", cancels: 1});
@@ -422,7 +422,7 @@ function tripFormHTML(v){
   +   '<option value="cash"'+(g("payment","cash")==="cash"?" selected":"")+'>現金</option>'
   +   '<option value="card"'+(g("payment")==="card"?" selected":"")+'>カード</option>'
   +   '<option value="qr"'+(g("payment")==="qr"?" selected":"")+'>QR決済</option></select></div>'
-  + '<div><label>半額</label><div class="seg" data-seg="half_price"><button type="button" data-v="0" class="'+(g("half_price")?"":"on")+'">なし</button><button type="button" data-v="1" class="'+(g("half_price")?"on":"")+'">半額</button></div></div></div>'
+  + '</div>'
   + '<label>料金（円）</label><input data-f="fare" type="number" min="0" inputmode="numeric" value="'+esc(g("fare"))+'">'
   + '<div style="font-size:12px;color:var(--sub);margin-top:4px">距離から自動計算されます（手入力で上書き可） <a href="#" data-resetfare="1">自動計算に戻す</a></div>'
   + '<label>備考（メモ）</label><input data-f="memo" value="'+esc(stripTags(g("memo")))+'">'
@@ -618,7 +618,7 @@ function summaryHTML(t, cancels){
   + '<div class="k">カード</div><div class="v">'+yen(t.card)+'</div>'
   + '<div class="k">QR決済</div><div class="v">'+yen(t.qr)+'</div>'
   + '<div class="k">島割</div><div class="v">'+t.islCount+'件／'+yen(t.islSum)+'</div>'
-  + '<div class="k">半額</div><div class="v">'+t.halfCount+'件／'+yen(t.halfSum)+'</div>'
+ 
   + '<div class="k">経費</div><div class="v">'+yen(t.exp)+'</div>'
   + '<div class="k">差引</div><div class="v sum-big">'+yen(t.balance)+'</div></div>';
 }
@@ -788,7 +788,7 @@ async function loadMonth(){
     + '<div class="k">カード</div><div class="v">'+yen(t.card)+'</div>'
     + '<div class="k">QR決済</div><div class="v">'+yen(t.qr)+'</div>'
     + '<div class="k">島割</div><div class="v">'+t.islCount+'件／'+yen(t.islSum)+'</div>'
-    + '<div class="k">半額</div><div class="v">'+t.halfCount+'件／'+yen(t.halfSum)+'</div>'
+   
     + '<div class="k">経費</div><div class="v">'+yen(t.exp)+'</div>'
     + '<div class="k">差引</div><div class="v sum-big">'+yen(t.balance)+'</div></div>';
   $("monthDays").innerHTML = dates.length ? '<table><tr><th>日付</th><th class="num">件数</th><th class="num">キャンセル</th><th class="num">売上</th><th class="num">経費</th><th class="num">差引</th></tr>'
